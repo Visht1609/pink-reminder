@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ultimate Pink Reminder</title>
+
+<style>
+body{
+  font-family: Arial, sans-serif;
+  margin:0;
+  background:linear-gradient(135deg,#ffd6eb,#ffe9f5);
+  text-align:center;
+}
+h1{
+  color:#ff2e88;
+  margin:20px 0;
+}
+.container{
+  background:white;
+  max-width:450px;
+  margin:auto;
+  padding:20px;
+  border-radius:18px;
+  box-shadow:0 10px 20px rgba(0,0,0,0.15);
+}
+input,select,textarea,button{
+  padding:10px;
+  margin:6px 0;
+  border-radius:8px;
+  border:1px solid #ffc0da;
+  width:90%;
+  box-sizing:border-box;
+}
+button{
+  background:#ff69b4;
+  color:white;
+  border:none;
+  font-weight:bold;
+  cursor:pointer;
+}
+button:hover{
+  background:#ff4fa2;
+}
+ul{
+  padding:0;
+}
+li{
+  list-style:none;
+  background:#fff0f7;
+  margin:8px;
+  padding:10px;
+  border-radius:10px;
+  position:relative;
+}
+.priority{
+  font-weight:bold;
+  color:#ff2e88;
+}
+.complete-btn{
+  position:absolute;
+  right:10px;
+  top:10px;
+  cursor:pointer;
+  font-weight:bold;
+  color:#ff2e88;
+}
+#dashboard{
+  text-align:left;
+  margin-top:10px;
+  font-size:14px;
+}
+.heart{
+  position:absolute;
+  font-size:18px;
+  animation: float 1.5s ease-out forwards;
+}
+@keyframes float{
+  0%{transform:translateY(0);opacity:1;}
+  100%{transform:translateY(-60px);opacity:0;}
+}
+</style>
+</head>
+
+<body>
+
+<h1>💗 Pink Reminder</h1>
+
+<div class="container">
+
+<input id="task" placeholder="Reminder task">
+
+<textarea id="notes" placeholder="Optional notes / checklist"></textarea>
+
+<input type="time" id="time">
+
+<select id="priority">
+<option value="Normal">Normal</option>
+<option value="⭐ Important">⭐ Important</option>
+<option value="⚡ Urgent">⚡ Urgent</option>
+</select>
+
+<br>
+<label><input type="checkbox" id="repeat"> Repeat Daily</label>
+
+<br>
+
+<button onclick="addReminder()">Add Reminder</button>
+
+<h3>🔔 Active Reminders</h3>
+<ul id="list"></ul>
+
+<h3>📜 Completed History</h3>
+<ul id="history"></ul>
+
+<div id="dashboard">
+<p>✔ Completed today: <span id="done-count">0</span></p>
+<p>🔥 Streak: <span id="streak">0</span></p>
+</div>
+
+</div>
+
+<script>
+// Data
+let reminders = JSON.parse(localStorage.getItem("reminders")) || [];
+let history = JSON.parse(localStorage.getItem("history")) || [];
+let doneCount = 0;
+let streak = parseInt(localStorage.getItem("streak"))||0;
+
+// Elements
+const list = document.getElementById("list");
+const historyList = document.getElementById("history");
+const taskInput = document.getElementById("task");
+const notesInput = document.getElementById("notes");
+const timeInput = document.getElementById("time");
+const priorityInput = document.getElementById("priority");
+const repeatInput = document.getElementById("repeat");
+const doneCountEl = document.getElementById("done-count");
+const streakEl = document.getElementById("streak");
+
+// Save to localStorage
+function save(){
+  localStorage.setItem("reminders",JSON.stringify(reminders));
+  localStorage.setItem("history",JSON.stringify(history));
+  localStorage.setItem("streak",streak);
+}
+
+// Render UI
+function render(){
+  list.innerHTML="";
+  historyList.innerHTML="";
+
+  reminders.forEach((r,i)=>{
+    let li = document.createElement("li");
+    li.innerHTML = `<span class="priority">${r.priority}</span><br>${r.task}<br>${r.notes||""}<br>⏰ ${r.time}`;
+    let btn = document.createElement("span");
+    btn.innerText="✔";
+    btn.className="complete-btn";
+    btn.onclick = ()=>completeReminder(i);
+    li.appendChild(btn);
+    list.appendChild(li);
+  });
+
+  history.forEach(r=>{
+    let li = document.createElement("li");
+    li.innerText=r.task+" ✔";
+    historyList.appendChild(li);
+  });
+
+  doneCountEl.innerText = doneCount;
+  streakEl.innerText = streak;
+}
+
+// Add reminder
+function addReminder(){
+  const task = taskInput.value;
+  const time = timeInput.value;
+  const priority = priorityInput.value;
+  const notes = notesInput.value;
+  const repeat = repeatInput.checked;
+
+  if(!task||!time) return;
+
+  reminders.push({task,time,priority,notes,repeat});
+  taskInput.value=""; notesInput.value=""; timeInput.value=""; priorityInput.value="Normal"; repeatInput.checked=false;
+
+  save();
+  render();
+}
+
+// Complete a reminder
+function completeReminder(i){
+  const r = reminders[i];
+  history.push(r);
+  reminders.splice(i,1);
+  doneCount++;
+  streak++;
+  celebrate();
+  save();
+  render();
+}
+
+// Celebrate with hearts
+function celebrate(){
+  for(let i=0;i<5;i++){
+    let heart = document.createElement("div");
+    heart.className="heart";
+    heart.style.left=Math.random()*90+"%";
+    heart.style.color=["#ff69b4","#ff2e88","#ffc0da"][Math.floor(Math.random()*3)];
+    heart.innerText="💗";
+    document.body.appendChild(heart);
+    setTimeout(()=>heart.remove(),1500);
+  }
+}
+
+// Auto alert when time matches
+setInterval(()=>{
+  const now = new Date();
+  const current = now.getHours().toString().padStart(2,"0")+":"+now.getMinutes().toString().padStart(2,"0");
+
+  reminders.forEach((r,i)=>{
+    if(r.time===current){
+      alert("💗 Reminder: "+r.task);
+      if(!r.repeat){
+        completeReminder(i);
+      }
+    }
+  });
+},30000);
+
+render();
+</script>
+
+</body>
+</html>
